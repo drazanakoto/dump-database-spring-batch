@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: dump-database-spring-batch
+
+  datasource:
+    source:
+      jdbc-url: jdbc:postgresql://localhost:5432/batchdb
+      username: postgres
+      password: password
+    target:
+      jdbc-url: jdbc:postgresql://localhost:5432/restdb
+      username: postgres
+      password: password
+
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always

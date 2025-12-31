@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package fr.razanakoto.dimby.dump.proto.user;
+option java_multiple_files = true;
+
+message UserDumpHeader {
+  string table = 1;
+  int32 part = 2;
+  int64 createdAt = 3;
+}
+
+message User {
+  string id = 1;
+  string lastname = 2;
+  string firstname = 3;
+  string birth_date = 4;
+  repeated string hobbies = 5;
+  string original_id = 6;
+  int64 created_at = 7;
+}
+
+message UserDumpFooter {
+  int64 totalRecords = 1;
+}
