@@ -1,7 +1,7 @@
 package fr.razanakoto.dimby.dump.batch;
 
-import fr.razanakoto.dimby.dump.batch.user.BulkExportNativePostgres;
-import fr.razanakoto.dimby.dump.batch.user.BulkInsertNativePostgres;
+import fr.razanakoto.dimby.dump.batch.bulk.BulkExportNativePostgres;
+import fr.razanakoto.dimby.dump.batch.bulk.BulkInsertNativePostgres;
 import fr.razanakoto.dimby.dump.batch.user.DumpChunkListener;
 import org.springframework.batch.core.configuration.JobRegistry;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
@@ -11,16 +11,10 @@ import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.batch.core.launch.support.TaskExecutorJobOperator;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
-import org.springframework.batch.core.step.builder.StepBuilder;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.transaction.PlatformTransactionManager;
-
-import javax.sql.DataSource;
-import java.nio.file.Path;
 
 @Configuration
 public class JobConfig {
@@ -77,82 +71,14 @@ public class JobConfig {
     /**
      *
      *
-     *
-     *
-     *
-     * FINAL SOLUTION
-     *
-     *
-     *
+     * final solution
      *
      *
      */
-
     @Bean
-    public BulkInsertNativePostgres taskletImportPg(@Qualifier("targetDataSource") DataSource dataSource) {
-        String query = "COPY " +
-                "tuser (id, lastname, firstname, birthdate, hobbies, original_id, created_at) " +
-                "FROM STDIN WITH (" +
-                "FORMAT csv, " +
-                "DELIMITER '|', " +
-                "QUOTE '\"',"+
-                "ESCAPE '\"',"+
-                "HEADER true" +
-                ");";
-        return new BulkInsertNativePostgres(dataSource,
-                Path.of("/Users/dimby/Downloads/dump/user.csv.zst"),
-                query
-        );
-    }
-
-    @Bean
-    public Step importPgStep(
-            JobRepository jobRepository,
-            @Qualifier("targetTxManager") PlatformTransactionManager transactionManager,
-            BulkInsertNativePostgres tasklet) {
-        return new StepBuilder("importPgStep", jobRepository)
-                .tasklet(tasklet, transactionManager)
-                .build();
-    }
-
-
-    @Bean
-    public Job bulkImportPg(JobRepository jobRepository, Step importPgStep, Step truncateTablesStep) {
+    public Job bulkImportPg(JobRepository jobRepository, Step copyStep, Step copyFreezeStep) {
         return new JobBuilder("bulkImportPg", jobRepository)
-                .start(truncateTablesStep)
-                .next(importPgStep)
-                .build();
-    }
-
-
-    ///
-    /// export
-    ///
-    ///
-
-    @Bean
-    public BulkExportNativePostgres taskletExportPg(@Qualifier("sourceDataSource") DataSource dataSource) {
-        String query = "COPY " +
-                "tuser (id, lastname, firstname, birthdate, hobbies, original_id, created_at) " +
-                "TO STDOUT WITH (" +
-                "FORMAT csv, " +
-                "DELIMITER '|', " +
-                "HEADER true" +
-                ");";
-        return new BulkExportNativePostgres(dataSource,
-                Path.of("/Users/dimby/Downloads/dump/user.csv.zst"),
-                query
-        );
-    }
-
-
-    @Bean
-    public Step exportPgStep(
-            JobRepository jobRepository,
-            @Qualifier("sourceTxManager") PlatformTransactionManager transactionManager,
-            BulkExportNativePostgres tasklet) {
-        return new StepBuilder("exportPgStep", jobRepository)
-                .tasklet(tasklet, transactionManager)
+                .start(copyFreezeStep)
                 .build();
     }
 

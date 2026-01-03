@@ -1,4 +1,4 @@
-package fr.razanakoto.dimby.dump.batch.user;
+package fr.razanakoto.dimby.dump.batch.bulk;
 
 import com.github.luben.zstd.ZstdOutputStream;
 import org.jspecify.annotations.Nullable;

@@ -6,7 +6,6 @@ import fr.razanakoto.dimby.dump.proto.user.User;
 import fr.razanakoto.dimby.dump.proto.user.UserDumpHeader;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.batch.core.annotation.AfterStep;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.*;
 import org.springframework.stereotype.Component;
@@ -15,6 +14,7 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 
 @Component
 @StepScope
@@ -50,12 +50,11 @@ public class ZstdUserProtoItemReader implements ItemStreamReader<User> {
         return null;
     }
 
-    @AfterStep
+    @Override
     public void close() throws ItemStreamException {
         try {
-            if (zstd != null) {
-                zstd.close();
-            }
+            Objects.requireNonNull(zstd);
+            zstd.close();
         } catch (IOException e) {
             log.error("Error closing user dump stream", e);
             throw new ItemStreamException(e);

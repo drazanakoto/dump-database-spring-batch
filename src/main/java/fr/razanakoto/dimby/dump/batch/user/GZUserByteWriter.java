@@ -1,10 +1,9 @@
 package fr.razanakoto.dimby.dump.batch.user;
 
-import org.springframework.batch.core.annotation.AfterStep;
-import org.springframework.batch.core.annotation.BeforeStep;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.infrastructure.item.Chunk;
-import org.springframework.batch.infrastructure.item.ItemWriter;
+import org.springframework.batch.infrastructure.item.ExecutionContext;
+import org.springframework.batch.infrastructure.item.ItemStreamWriter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -18,17 +17,21 @@ import java.util.zip.GZIPOutputStream;
 @Qualifier("gzCsvItemWriter")
 @Component
 @StepScope
-public class GZUserByteWriter implements ItemWriter<byte[]> {
+public class GZUserByteWriter implements ItemStreamWriter<byte[]> {
 
     private OutputStream out;
 
-    @BeforeStep
-    public void open() throws IOException {
-        out = new GZIPOutputStream(
-                new BufferedOutputStream(
-                        Files.newOutputStream(Path.of("/Users/dimby/Downloads/dump/user.csv.gz"))),
-                512 * 1024
-        );
+    @Override
+    public void open(ExecutionContext executionContext) {
+        try {
+            out = new GZIPOutputStream(
+                    new BufferedOutputStream(
+                            Files.newOutputStream(Path.of("/Users/dimby/Downloads/dump/user.csv.gz"))),
+                    512 * 1024
+            );
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
@@ -38,8 +41,12 @@ public class GZUserByteWriter implements ItemWriter<byte[]> {
         }
     }
 
-    @AfterStep
-    public void close() throws IOException {
-        out.close();
+    @Override
+    public void close() {
+        try {
+            out.close();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

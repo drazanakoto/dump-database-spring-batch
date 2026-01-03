@@ -7,6 +7,7 @@ spring:
       jdbc-url: jdbc:postgresql://localhost:5432/batchdb
       username: postgres
       password: password
+
     target:
       jdbc-url: jdbc:postgresql://localhost:5432/restdb
       username: postgres

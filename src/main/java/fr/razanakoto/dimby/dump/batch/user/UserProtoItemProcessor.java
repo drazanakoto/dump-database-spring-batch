@@ -1,6 +1,5 @@
 package fr.razanakoto.dimby.dump.batch.user;
 
-import fr.razanakoto.dimby.dump.dto.UserDto;
 import fr.razanakoto.dimby.dump.dto.UserEntity;
 import fr.razanakoto.dimby.dump.proto.user.User;
 import org.jspecify.annotations.Nullable;

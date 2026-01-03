@@ -11,6 +11,7 @@ import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 
 @Slf4j
 @Qualifier("zstdCsvItemWriter")
@@ -43,9 +44,8 @@ public class ZstdUserByteItemWriter implements ItemStreamWriter<byte[]> {
     @Override
     public void close() throws ItemStreamException {
         try {
-            if (zstd != null) {
-                zstd.close();
-            }
+            Objects.requireNonNull(zstd);
+            zstd.close();
         } catch (IOException e) {
             log.error("Error closing file", e);
             throw new ItemStreamException(e);

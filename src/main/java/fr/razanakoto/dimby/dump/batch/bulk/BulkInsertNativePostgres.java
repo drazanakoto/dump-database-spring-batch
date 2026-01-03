@@ -1,6 +1,9 @@
-package fr.razanakoto.dimby.dump.batch.user;
+package fr.razanakoto.dimby.dump.batch.bulk;
 
 import com.github.luben.zstd.ZstdInputStream;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.postgresql.copy.CopyManager;
 import org.postgresql.core.BaseConnection;
@@ -15,30 +18,48 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.Statement;
+import java.util.List;
 
+@Slf4j
+@Builder
+@AllArgsConstructor
 public class BulkInsertNativePostgres implements Tasklet {
 
     private final DataSource dataSource;
     private final Path filePath;
     private final String query;
-
-    public BulkInsertNativePostgres(DataSource dataSource, Path filePath, String query) {
-        this.dataSource = dataSource;
-        this.query = query;
-        this.filePath = filePath;
-    }
+    private final List<String> before;
+    private final List<String> after;
 
     @Override
     public @Nullable RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext) throws Exception {
         Connection conn = DataSourceUtils.getConnection(dataSource);
         conn.setAutoCommit(false);
-        BaseConnection pgConn =
-                conn.unwrap(BaseConnection.class);
+        BaseConnection pgConn = conn.unwrap(BaseConnection.class);
         CopyManager copyManager = new CopyManager(pgConn);
 
-        try (ZstdInputStream in = new ZstdInputStream(new BufferedInputStream(Files.newInputStream(filePath)))) {
-            copyManager.copyIn(query, in);
+        try (Statement stmt = conn.createStatement()) {
+            for (String sql : before) {
+                log.info("Executing {}", sql);
+                stmt.execute(sql);
+            }
         }
+
+        long count;
+        try (ZstdInputStream in = new ZstdInputStream(new BufferedInputStream(Files.newInputStream(filePath)))) {
+            count = copyManager.copyIn(query, in);
+        }
+
+        try (Statement stmt = conn.createStatement()) {
+            for (String sql : after) {
+                log.info("Executing {}", sql);
+                stmt.execute(sql);
+            }
+        }
+
+        conn.commit();
+        contribution.incrementWriteCount(count);
         return RepeatStatus.FINISHED;
     }
 }
