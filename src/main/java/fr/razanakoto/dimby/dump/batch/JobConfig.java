@@ -1,8 +1,5 @@
 package fr.razanakoto.dimby.dump.batch;
 
-import fr.razanakoto.dimby.dump.batch.bulk.BulkExportNativePostgres;
-import fr.razanakoto.dimby.dump.batch.bulk.BulkInsertNativePostgres;
-import fr.razanakoto.dimby.dump.batch.user.DumpChunkListener;
 import org.springframework.batch.core.configuration.JobRegistry;
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
@@ -51,22 +48,6 @@ public class JobConfig {
         return launcher;
     }
 
-    @Bean
-    public Job dumpJob(JobRepository jobRepository, Step userExpoterZstdCsvStep) {
-        return new JobBuilder("dumpJob", jobRepository)
-                .start(userExpoterZstdCsvStep)
-                .build();
-    }
-
-
-    @Bean
-    public Job importJob(JobRepository jobRepository, Step truncateTablesStep, Step partitionZstdCsvStep, DumpChunkListener listener) {
-        return new JobBuilder("importJob", jobRepository)
-                .start(truncateTablesStep)
-                .next(partitionZstdCsvStep)
-                .listener(listener)
-                .build();
-    }
 
     /**
      *

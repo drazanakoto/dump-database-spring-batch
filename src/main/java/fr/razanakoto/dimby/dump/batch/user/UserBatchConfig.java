@@ -2,9 +2,7 @@ package fr.razanakoto.dimby.dump.batch.user;
 
 import fr.razanakoto.dimby.dump.dto.UserDto;
 import fr.razanakoto.dimby.dump.dto.UserEntity;
-import fr.razanakoto.dimby.dump.proto.user.User;
 import org.springframework.batch.core.configuration.annotation.StepScope;
-import org.springframework.batch.core.partition.Partitioner;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -22,7 +20,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.task.TaskExecutor;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -62,18 +59,6 @@ public class UserBatchConfig {
     }
 
 
-    @Bean
-    public ItemProcessor<UserDto, User> userDtoProcessor() {
-        return (item) -> User.newBuilder()
-                .setId(item.id().toString())
-                .setLastname(item.lastname())
-                .setFirstname(item.firstname())
-                .setOriginalId(item.originalId())
-                .setBirthDate(item.birthDate().toString())
-                .addAllHobbies(item.hobbies())
-                .setCreatedAt(item.createdAt())
-                .build();
-    }
 
 
     @Bean
@@ -92,42 +77,6 @@ public class UserBatchConfig {
             );
             return data.concat("\n").getBytes();
         };
-    }
-
-    @Bean
-    public Step userExpoterGzProtoStep(
-            JobRepository jobRepository,
-            @Qualifier("sourceTxManager") PlatformTransactionManager transactionManager,
-            ItemReader<UserDto> reader,
-            ItemProcessor<UserDto, User> processor,
-            @Qualifier("gzProtoItemWriter") ItemWriter<User> writer,
-            DumpChunkListener listener) {
-        return new StepBuilder("userExpoterGzProtoStep", jobRepository)
-                .<UserDto, User>chunk(10_000)
-                .reader(reader)
-                .processor(processor)
-                .writer(writer)
-                //.listener(listener)
-                .transactionManager(transactionManager)
-                .build();
-    }
-
-    @Bean
-    public Step userExpoterZstdProtoStep(
-            JobRepository jobRepository,
-            @Qualifier("sourceTxManager") PlatformTransactionManager transactionManager,
-            ItemReader<UserDto> reader,
-            ItemProcessor<UserDto, User> processor,
-            @Qualifier("zstdProtoItemWriter") ItemWriter<User> writer,
-            DumpChunkListener listener) {
-        return new StepBuilder("userExpoterZstdProtoStep", jobRepository)
-                .<UserDto, User>chunk(10_000)
-                .reader(reader)
-                .processor(processor)
-                .writer(writer)
-                //.listener(listener)
-                .transactionManager(transactionManager)
-                .build();
     }
 
     @Bean
@@ -184,24 +133,6 @@ public class UserBatchConfig {
                 .build();
     }
 
-    @Bean
-    public Step userExpoterProtoStep(
-            JobRepository jobRepository,
-            @Qualifier("sourceTxManager") PlatformTransactionManager transactionManager,
-            ItemReader<UserDto> reader,
-            ItemProcessor<UserDto, User> processor,
-            @Qualifier("protoItemWriter") ItemWriter<User> writer,
-            DumpChunkListener listener) {
-        return new StepBuilder("userExpoterProtoStep", jobRepository)
-                .<UserDto, User>chunk(10_000)
-                .reader(reader)
-                .processor(processor)
-                .writer(writer)
-                //.listener(listener)
-                .transactionManager(transactionManager)
-                .build();
-    }
-
 
     @Bean
     public ItemWriter<UserEntity> itemWriter(DataSource dataSource) {
@@ -221,15 +152,6 @@ public class UserBatchConfig {
                 .build();
     }
 
-    @Bean
-    public Partitioner protoPartitioner() {
-        return new ZstdProtoPartitioner("/Users/dimby/Downloads/dump", "user_*.pb.zst");
-    }
-
-    @Bean
-    public Partitioner csvPartitioner() {
-        return new ZstdProtoPartitioner("/Users/dimby/Downloads/dump", "user_*.csv.zst");
-    }
 
 
     @Bean
@@ -273,49 +195,8 @@ public class UserBatchConfig {
     }
 
 
-    @Bean
-    public Step userImportZstdProtoStep(
-            JobRepository jobRepository,
-            @Qualifier("targetTxManager") PlatformTransactionManager transactionManager,
-            ItemReader<User> partitionReader,
-            ItemProcessor<User, UserEntity> processor,
-            ItemWriter<UserEntity> writer,
-            DumpChunkListener listener) {
-        return new StepBuilder("userImportZstdProtoStep", jobRepository)
-                .<User, UserEntity>chunk(1_000)
-                .reader(partitionReader)
-                .processor(processor)
-                .writer(writer)
-                .listener(listener)
-                .transactionManager(transactionManager)
-                .build();
-    }
 
-    @Bean
-    public Step partitionZstdCsvStep(JobRepository jobRepository,
-                                       Partitioner csvPartitioner,
-                                       Step userImportZstdCsvStep,
-                                       TaskExecutor batchTaskExecutor) {
-        return new StepBuilder("partitionZstdProtoStep", jobRepository)
-                .partitioner(userImportZstdCsvStep.getName(), csvPartitioner)
-                .step(userImportZstdCsvStep)
-                .taskExecutor(batchTaskExecutor)
-                .gridSize(16)
-                .build();
-    }
 
-    @Bean
-    public Step partitionZstdProtoStep(JobRepository jobRepository,
-                                       Partitioner protoPartitioner,
-                                       Step userImportZstdProtoStep,
-                                       TaskExecutor batchTaskExecutor) {
-        return new StepBuilder("partitionZstdProtoStep", jobRepository)
-                .partitioner(userImportZstdProtoStep.getName(), protoPartitioner)
-                .step(userImportZstdProtoStep)
-                .taskExecutor(batchTaskExecutor)
-                .gridSize(16)
-                .build();
-    }
 
     @Bean
     public Step truncateTablesStep(DataSource dataSource,
